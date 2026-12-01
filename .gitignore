@@ -1,0 +1,10 @@
+# Default ignored files
+/shelf/
+/.idea/workspace.xml
+.agents
+
+# Backend
+node_modules/
+.env
+backend/prisma/generated/
+uploads/

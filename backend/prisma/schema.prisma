@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Product {
+  id           Int      @id @default(autoincrement())
+  slug         String   @unique @db.VarChar(120)
+  name         String   @db.VarChar(160)
+  description  String?  @db.Text
+  price        Int
+  collection   String   @db.VarChar(80)
+  sizes        Json
+  images       Json
+  shopeeUrl    String?  @db.VarChar(255)
+  tokopediaUrl String?  @db.VarChar(255)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
