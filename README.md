@@ -440,7 +440,7 @@ Menghentikan: `Ctrl+C` di masing-masing terminal, lalu **Stop** MySQL di XAMPP.
 ## 14. Batasan yang perlu diketahui
 
 - **Bukan toko transaksional.** Tidak ada akun, cart, checkout, pembayaran, ongkir, atau stok.
-  Pembelian diarahkan ke WhatsApp/Shopee/Tokopedia.
+  Pembelian diarahkan ke WhatsApp.
 - Backend baru menyediakan `GET /api/products` (produk aktif). CRUD admin, upload gambar,
   Basic Auth, Caddy, dan cloudflared masih rencana.
 - Halaman Flutter masih placeholder; UI katalog/detail/admin belum diimplementasikan.
