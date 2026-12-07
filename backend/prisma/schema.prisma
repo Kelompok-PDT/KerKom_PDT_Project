@@ -25,3 +25,12 @@ model Product {
 
   @@index([isActive, sortOrder])
 }
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(190)
+  passwordHash String   @db.VarChar(255)
+  createdAt    DateTime @default(now())
+
+  @@map("Admin")
+}
