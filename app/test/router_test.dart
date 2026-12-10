@@ -5,28 +5,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hello_monday/app.dart';
 import 'package:hello_monday/core/api/admin_products_repository.dart';
 import 'package:hello_monday/core/api/product.dart';
+import 'package:hello_monday/core/api/products_repository.dart';
 import 'package:hello_monday/core/auth/auth_controller.dart';
 import 'package:hello_monday/core/auth/token_storage.dart';
 import 'package:hello_monday/core/router/app_router.dart';
 import 'package:hello_monday/core/theme/app_theme.dart';
 
+const _tee = Product(
+  id: 1,
+  slug: 'a-tee',
+  name: 'A Tee',
+  description: '',
+  price: 149000,
+  collection: 'Drop 01',
+  sizes: ['M'],
+  images: [],
+);
+
 /// Returns one product without touching the network.
+class _FakeProductsRepository extends ProductsRepository {
+  _FakeProductsRepository() : super(Dio());
+
+  @override
+  Future<List<Product>> fetchAll() async => const [_tee];
+}
+
 class _FakeAdminRepository extends AdminProductsRepository {
   _FakeAdminRepository() : super(Dio());
 
   @override
-  Future<List<Product>> fetchAll() async => const [
-    Product(
-      id: 1,
-      slug: 'a-tee',
-      name: 'A Tee',
-      description: '',
-      price: 149000,
-      collection: 'Drop 01',
-      sizes: ['M'],
-      images: [],
-    ),
-  ];
+  Future<List<Product>> fetchAll() async => const [_tee];
 }
 
 Future<ProviderContainer> _pumpApp(
@@ -37,6 +45,9 @@ Future<ProviderContainer> _pumpApp(
     ProviderScope(
       overrides: [
         tokenStorageProvider.overrideWithValue(MemoryTokenStorage(token)),
+        productsRepositoryProvider.overrideWithValue(
+          _FakeProductsRepository(),
+        ),
         adminProductsRepositoryProvider.overrideWithValue(
           _FakeAdminRepository(),
         ),
@@ -54,22 +65,50 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      MaterialApp.router(routerConfig: router, theme: buildAppTheme()),
+      ProviderScope(
+        overrides: [
+          productsRepositoryProvider.overrideWithValue(
+            _FakeProductsRepository(),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router, theme: buildAppTheme()),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('LANDING'), findsOneWidget);
+    expect(find.text('CREATE A FASHION VIBE'), findsOneWidget);
 
     router.go('/katalog');
     await tester.pumpAndSettle();
-    expect(find.text('KATALOG'), findsWidgets);
+    expect(find.text('A TEE'), findsOneWidget);
 
-    router.go('/produk/wish-me-luck-tee');
+    router.go('/produk/a-tee');
     await tester.pumpAndSettle();
-    expect(find.text('wish-me-luck-tee'), findsOneWidget);
+    expect(find.text('A TEE'), findsOneWidget);
+    expect(find.text('CHAT WHATSAPP'), findsOneWidget);
 
     router.go('/nope');
     await tester.pumpAndSettle();
     expect(find.text('404'), findsOneWidget);
+  });
+
+  testWidgets('an unknown slug reports the product is gone', (tester) async {
+    final router = createRouter();
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          productsRepositoryProvider.overrideWithValue(
+            _FakeProductsRepository(),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router, theme: buildAppTheme()),
+      ),
+    );
+
+    router.go('/produk/tidak-ada');
+    await tester.pumpAndSettle();
+    expect(find.text('PRODUK TIDAK DITEMUKAN'), findsOneWidget);
   });
 
   test('adminRedirect guards /admin and hides the login page from admins', () {

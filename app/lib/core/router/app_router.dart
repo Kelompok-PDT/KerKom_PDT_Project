@@ -29,7 +29,8 @@ GoRouter createRouter({
   Listenable? refreshListenable,
 }) {
   return GoRouter(
-    initialLocation: '/',
+    // No `initialLocation`: go_router falls back to the platform's route, so a
+    // deep link like `/katalog` opens the catalog instead of the landing page.
     redirect: redirect,
     refreshListenable: refreshListenable,
     routes: [
