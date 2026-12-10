@@ -49,3 +49,23 @@ class ProductsRepository {
 final productsRepositoryProvider = Provider<ProductsRepository>(
   (ref) => ProductsRepository(ref.watch(apiClientProvider)),
 );
+
+/// The active catalog. Landing and catalog both read this one provider, so a
+/// refresh from either screen costs a single request.
+final productsProvider = FutureProvider<List<Product>>(
+  (ref) => ref.watch(productsRepositoryProvider).fetchAll(),
+);
+
+/// One row from [productsProvider], or `null` when no active product has that
+/// slug. `GET /api/products` returns the whole catalog, so filtering here keeps
+/// the app on the one endpoint the API actually exposes.
+final productBySlugProvider = FutureProvider.family<Product?, String>((
+  ref,
+  slug,
+) async {
+  final products = await ref.watch(productsProvider.future);
+  for (final product in products) {
+    if (product.slug == slug) return product;
+  }
+  return null;
+});
