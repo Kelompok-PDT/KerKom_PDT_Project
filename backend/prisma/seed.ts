@@ -1,6 +1,8 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import bcrypt from "bcrypt";
+
 import { prisma } from "../src/db/prisma.js";
 
 const backendRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,6 +49,17 @@ for (const { sources, ...product } of products) {
     create: { ...product, images },
   });
 }
+
+// Seed admin
+const adminEmail = process.env.ADMIN_EMAIL ?? "admin@hellomonday.local";
+const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin123";
+const passwordHash = await bcrypt.hash(adminPassword, 10);
+
+await prisma.admin.upsert({
+  where: { email: adminEmail },
+  update: { passwordHash },
+  create: { email: adminEmail, passwordHash },
+});
 
 await prisma.$disconnect();
 console.log(`seeded ${products.length} products`);
