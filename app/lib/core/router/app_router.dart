@@ -48,7 +48,10 @@ GoRouter createRouter({
           GoRoute(path: '/admin', builder: (_, _) => const DashboardPage()),
           GoRoute(
             path: '/admin/produk',
-            builder: (_, _) => const ProductsPage(),
+            builder: (_, state) => ProductsPage(
+              // A form hands its save confirmation over as `extra`.
+              notice: state.extra is String ? state.extra as String : null,
+            ),
           ),
           // Must come before `:id`, or "baru" would be read as an id.
           GoRoute(

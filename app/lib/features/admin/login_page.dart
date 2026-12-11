@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_error.dart';
 import '../../core/auth/auth_controller.dart';
+import '../../core/theme/app_spacing.dart';
+import 'admin_widgets.dart';
 
-// Struktur dan tampilan mengikuti contoh code_login_page (LoginPage),
-// bedanya: login dicek ke backend lewat AuthController, bukan pindah halaman.
+/// Email + password against the backend. On success the router moves the
+/// person to the dashboard on its own.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
@@ -15,143 +17,119 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  bool isHidden = true;
-  bool isLoading = false;
-  String? errorMessage;
+  bool _isHidden = true;
+  bool _isLoading = false;
+  String? _errorMessage;
 
-  TextEditingController emailC = TextEditingController();
-  TextEditingController passC = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
 
   @override
   void dispose() {
-    emailC.dispose();
-    passC.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  // Border bulat (radius 50) seperti di contoh. Ditulis untuk semua keadaan
-  // field karena tema aplikasi punya border sendiri untuk enabled/focused.
-  OutlineInputBorder _border(Color color, {double width = 1}) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(50),
-      borderSide: BorderSide(color: color, width: width),
-    );
-  }
-
-  Future<void> login() async {
-    final email = emailC.text.trim();
-    final password = passC.text;
+  Future<void> _login() async {
+    final email = _email.text.trim();
+    final password = _password.text;
 
     if (email.isEmpty || password.isEmpty) {
-      setState(() => errorMessage = "Email dan password wajib diisi.");
+      setState(() => _errorMessage = 'Email dan password wajib diisi.');
       return;
     }
 
     setState(() {
-      isLoading = true;
-      errorMessage = null;
+      _isLoading = true;
+      _errorMessage = null;
     });
 
     try {
-      // Kalau berhasil, router otomatis pindah ke dashboard.
       await ref.read(authControllerProvider.notifier).login(email, password);
     } on ApiException catch (e) {
-      if (mounted) setState(() => errorMessage = e.message);
+      if (mounted) setState(() => _errorMessage = e.message);
     } finally {
-      if (mounted) setState(() => isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        centerTitle: true,
-        title: const Text(
-          "LOGIN ADMIN",
-          style: TextStyle(color: Colors.white),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(30),
-        children: [
-          TextField(
-            controller: emailC,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 30,
-                vertical: 20,
-              ),
-              label: const Text("Email Address"),
-              border: _border(Colors.grey),
-              enabledBorder: _border(Colors.grey),
-              focusedBorder: _border(Colors.cyan, width: 2),
-              prefixIcon: const Icon(Icons.email),
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: passC,
-            obscureText: isHidden,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => login(),
-            decoration: InputDecoration(
-              label: const Text("Password"),
-              border: _border(Colors.grey),
-              enabledBorder: _border(Colors.grey),
-              focusedBorder: _border(Colors.cyan, width: 2),
-              prefixIcon: const Icon(Icons.key),
-              suffixIcon: IconButton(
-                onPressed: () {
-                  setState(() {
-                    isHidden = !isHidden;
-                  });
-                },
-                icon: Icon(
-                  isHidden ? Icons.remove_red_eye : Icons.visibility_off,
-                ),
-              ),
-            ),
-          ),
-          if (errorMessage != null) ...[
-            const SizedBox(height: 20),
-            Text(
-              errorMessage!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red),
-            ),
-          ],
-          const SizedBox(height: 60),
-          ElevatedButton(
-            onPressed: isLoading ? null : login,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blueAccent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(50),
-              ),
-            ),
-            child: isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+      appBar: AppBar(title: const Text('LOGIN ADMIN')),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AdminField(
+                  label: 'Email',
+                  child: TextField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(
+                      hintText: 'nama@contoh.com',
+                      prefixIcon: Icon(Icons.mail_outline),
                     ),
-                  )
-                : const Text("LOGIN"),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AdminField(
+                  label: 'Password',
+                  child: TextField(
+                    controller: _password,
+                    obscureText: _isHidden,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    onSubmitted: (_) => _login(),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.key_outlined),
+                      suffixIcon: IconButton(
+                        tooltip: _isHidden
+                            ? 'Tampilkan password'
+                            : 'Sembunyikan password',
+                        onPressed: () =>
+                            setState(() => _isHidden = !_isHidden),
+                        icon: Icon(
+                          _isHidden
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  InlineNotice(message: _errorMessage!, danger: true),
+                ],
+                const SizedBox(height: AppSpacing.xl),
+                FilledButton(
+                  onPressed: _isLoading ? null : _login,
+                  child: Text(_isLoading ? 'MEMERIKSA…' : 'MASUK'),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: () => context.go('/'),
+                  child: const Text('KEMBALI KE TOKO'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Hanya untuk pengelola toko.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          TextButton(
-            onPressed: () => context.go('/'),
-            child: const Text("Kembali ke toko"),
-          ),
-        ],
+        ),
       ),
     );
   }

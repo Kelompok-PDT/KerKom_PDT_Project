@@ -11,6 +11,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/links.dart';
 import '../../core/widgets/public_bar.dart';
+import '../../core/widgets/size_strip.dart';
 import '../../core/widgets/status_message.dart';
 
 /// Product detail: gallery on the left, buy box on the right.
@@ -305,33 +306,10 @@ class _BuyBox extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxl),
           Text('UKURAN', style: theme.textTheme.labelMedium),
           const SizedBox(height: AppSpacing.md),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < product.sizes.length; i++)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          right: i == product.sizes.length - 1
-                              ? BorderSide.none
-                              : BorderSide(color: theme.colorScheme.outlineVariant),
-                        ),
-                      ),
-                      child: _SizeCell(
-                        label: product.sizes[i],
-                        selected: product.sizes[i] == size,
-                        onTap: () => onPick(product.sizes[i]),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          SizeStrip(
+            sizes: product.sizes,
+            selected: {?size},
+            onTap: onPick,
           ),
         ],
         const SizedBox(height: AppSpacing.xxl),
@@ -366,39 +344,6 @@ class _BuyBox extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// One square cell of the size strip. Selected inverts to ink.
-class _SizeCell extends StatelessWidget {
-  const _SizeCell({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 48,
-        height: 48,
-        alignment: Alignment.center,
-        color: selected ? scheme.primary : scheme.surface,
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: selected ? scheme.onPrimary : scheme.onSurface,
-          ),
-        ),
-      ),
     );
   }
 }

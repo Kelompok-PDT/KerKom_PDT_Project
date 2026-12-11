@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/admin_products_repository.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/product.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/format.dart';
 import 'admin_widgets.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
-  const ProductsPage({super.key});
+  const ProductsPage({super.key, this.notice});
+
+  /// A confirmation handed over by the form after a save.
+  final String? notice;
 
   @override
   ConsumerState<ProductsPage> createState() => _ProductsPageState();
@@ -19,11 +21,21 @@ class ProductsPage extends ConsumerStatefulWidget {
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
   String _query = '';
+  String? _notice;
+  bool _noticeDanger = false;
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  @override
+  void initState() {
+    super.initState();
+    _notice = widget.notice;
+  }
+
+  void _announce(String message, {bool danger = false}) {
+    if (!mounted) return;
+    setState(() {
+      _notice = message;
+      _noticeDanger = danger;
+    });
   }
 
   Future<void> _toggleActive(Product product, bool value) async {
@@ -32,8 +44,11 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           .read(adminProductsRepositoryProvider)
           .setActive(product.id, isActive: value);
       ref.invalidate(adminProductsProvider);
+      _announce(
+        '${product.name} sekarang ${value ? 'aktif' : 'nonaktif'}.',
+      );
     } on ApiException catch (error) {
-      if (mounted) _toast(error.message);
+      if (mounted) _announce(error.message, danger: true);
     }
   }
 
@@ -47,13 +62,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           'Kalau hanya ingin menyembunyikan, matikan statusnya.',
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('BATAL'),
           ),
-          FilledButton(
+          DangerButton(
+            label: 'HAPUS',
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('HAPUS'),
           ),
         ],
       ),
@@ -63,9 +78,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     try {
       await ref.read(adminProductsRepositoryProvider).delete(product.id);
       ref.invalidate(adminProductsProvider);
-      if (mounted) _toast('Produk dihapus');
+      _announce('${product.name} dihapus.');
     } on ApiException catch (error) {
-      if (mounted) _toast(error.message);
+      if (mounted) _announce(error.message, danger: true);
     }
   }
 
@@ -90,11 +105,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         ),
       ],
       children: [
+        if (_notice != null) ...[
+          InlineNotice(message: _notice!, danger: _noticeDanger),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         products.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(AppSpacing.section),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const LinearProgressIndicator(),
           error: (error, _) => ErrorPanel(
             message: messageOf(error),
             onRetry: () => ref.invalidate(adminProductsProvider),
@@ -104,7 +120,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               return EmptyPanel(
                 title: 'Belum ada produk',
                 body: 'Tambahkan produk pertama supaya muncul di katalog toko.',
-                action: FilledButton(
+                action: OutlinedButton(
                   onPressed: () => context.go('/admin/produk/baru'),
                   child: const Text('TAMBAH PRODUK'),
                 ),
@@ -115,11 +131,18 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: const InputDecoration(
-                    labelText: 'Cari nama, slug, atau koleksi',
-                    prefixIcon: Icon(Icons.search),
+                if (_notice != null) ...[
+                  InlineNotice(message: _notice!, danger: _noticeDanger),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                AdminField(
+                  label: 'Cari',
+                  child: TextField(
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: const InputDecoration(
+                      hintText: 'Nama, slug, atau koleksi',
+                      prefixIcon: Icon(Icons.search),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -172,12 +195,7 @@ class _ProductRow extends StatelessWidget {
           message: product.isActive
               ? 'Aktif: tampil di toko'
               : 'Nonaktif: disembunyikan',
-          child: Switch(
-            value: product.isActive,
-            activeThumbColor: AppColors.surface,
-            activeTrackColor: AppColors.ink,
-            onChanged: onToggle,
-          ),
+          child: Switch(value: product.isActive, onChanged: onToggle),
         ),
         IconButton(
           tooltip: 'Edit ${product.name}',
@@ -187,7 +205,6 @@ class _ProductRow extends StatelessWidget {
         IconButton(
           tooltip: 'Hapus ${product.name}',
           icon: const Icon(Icons.delete_outline),
-          color: AppColors.dangerInk,
           onPressed: onDelete,
         ),
       ],
@@ -199,7 +216,7 @@ class _ProductRow extends StatelessWidget {
         Text(
           product.name,
           overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleLarge,
+          style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
@@ -217,7 +234,6 @@ class _ProductRow extends StatelessWidget {
 
     final thumb = ProductThumb(
       path: product.images.isEmpty ? null : product.images.first,
-      size: 72,
     );
 
     return Card(

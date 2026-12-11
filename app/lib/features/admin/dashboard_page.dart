@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/admin_products_repository.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/product.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/format.dart';
 import 'admin_widgets.dart';
@@ -27,10 +26,7 @@ class DashboardPage extends ConsumerWidget {
       ],
       children: [
         products.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(AppSpacing.section),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const LinearProgressIndicator(),
           error: (error, _) => ErrorPanel(
             message: messageOf(error),
             onRetry: () => ref.invalidate(adminProductsProvider),
@@ -40,7 +36,7 @@ class DashboardPage extends ConsumerWidget {
                   title: 'Belum ada produk',
                   body:
                       'Tambahkan produk pertama supaya muncul di katalog toko.',
-                  action: FilledButton(
+                  action: OutlinedButton(
                     onPressed: () => context.go('/admin/produk/baru'),
                     child: const Text('TAMBAH PRODUK'),
                   ),
@@ -128,10 +124,6 @@ class _DashboardContent extends StatelessWidget {
                         Expanded(
                           child: LinearProgressIndicator(
                             value: entry.value / products.length,
-                            minHeight: 8,
-                            color: AppColors.ink,
-                            backgroundColor: AppColors.surfaceRaised,
-                            borderRadius: BorderRadius.zero,
                           ),
                         ),
                         SizedBox(
@@ -185,7 +177,7 @@ class _DashboardContent extends StatelessWidget {
                               Text(
                                 product.name,
                                 overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleLarge,
+                                style: theme.textTheme.bodyMedium,
                               ),
                               Text(
                                 '${product.collection}  •  ${formatRupiah(product.price)}',
@@ -232,7 +224,7 @@ class _StatTile extends StatelessWidget {
             children: [
               Text(label, style: theme.textTheme.labelLarge),
               const SizedBox(height: AppSpacing.sm),
-              Text('$value', style: theme.textTheme.displayMedium),
+              Text('$value', style: theme.textTheme.headlineMedium),
               const SizedBox(height: AppSpacing.xs),
               Text(hint, style: theme.textTheme.bodySmall),
             ],

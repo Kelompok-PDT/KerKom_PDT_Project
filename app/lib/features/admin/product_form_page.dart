@@ -11,6 +11,7 @@ import '../../core/api/product_input.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/size_strip.dart';
 import 'admin_widgets.dart';
 
 const _allSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -45,7 +46,7 @@ class ProductFormPage extends ConsumerWidget {
     return ref
         .watch(adminProductProvider(id))
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const LinearProgressIndicator(),
           error: (error, _) => AdminScrollBody(
             title: 'Edit produk',
             children: [
@@ -217,10 +218,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       }
       ref.invalidate(adminProductsProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Produk disimpan')));
-      context.go('/admin/produk');
+      context.go('/admin/produk', extra: '${_name.text.trim()} disimpan.');
     } on ApiException catch (error) {
       if (mounted) setState(() => _formError = error.message);
     } finally {
@@ -234,35 +232,38 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
     return AdminScrollBody(
       title: _isNew ? 'Produk baru' : 'Edit produk',
-      maxWidth: 760,
       children: [
         Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _name,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Nama produk'),
-                validator: (v) => _required(v, 'Nama'),
+              AdminField(
+                label: 'Nama produk',
+                child: TextFormField(
+                  controller: _name,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => _required(v, 'Nama'),
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _slug,
-                textInputAction: TextInputAction.next,
-                onChanged: (_) => _slugTouched = true,
-                decoration: const InputDecoration(
-                  labelText: 'Slug',
-                  helperText: 'Dipakai di alamat produk, mis. wish-me-luck-tee',
+              AdminField(
+                label: 'Slug',
+                child: TextFormField(
+                  controller: _slug,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) => _slugTouched = true,
+                  decoration: const InputDecoration(
+                    helperText: 'Dipakai di alamat produk, mis. wish-me-luck-tee',
+                  ),
+                  validator: (v) {
+                    final text = (v ?? '').trim();
+                    if (text.isEmpty) return 'Slug wajib diisi.';
+                    return RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(text)
+                        ? null
+                        : 'Hanya huruf kecil, angka, dan tanda hubung.';
+                  },
                 ),
-                validator: (v) {
-                  final text = (v ?? '').trim();
-                  if (text.isEmpty) return 'Slug wajib diisi.';
-                  return RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(text)
-                      ? null
-                      : 'Hanya huruf kecil, angka, dan tanda hubung.';
-                },
               ),
               const SizedBox(height: AppSpacing.lg),
               Wrap(
@@ -271,78 +272,72 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 children: [
                   _half(
                     context,
-                    TextFormField(
-                      controller: _collection,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Koleksi',
-                        helperText: 'Mis. Drop 01',
+                    AdminField(
+                      label: 'Koleksi',
+                      child: TextFormField(
+                        controller: _collection,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          helperText: 'Mis. Drop 01',
+                        ),
+                        validator: (v) => _required(v, 'Koleksi'),
                       ),
-                      validator: (v) => _required(v, 'Koleksi'),
                     ),
                   ),
                   _half(
                     context,
-                    TextFormField(
-                      controller: _price,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: 'Harga',
-                        prefixText: 'Rp ',
-                        helperText: 'Rupiah penuh, tanpa titik',
+                    AdminField(
+                      label: 'Harga',
+                      child: TextFormField(
+                        controller: _price,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          prefixText: 'Rp ',
+                          helperText: 'Rupiah penuh, tanpa titik',
+                        ),
+                        validator: (v) {
+                          final text = (v ?? '').trim();
+                          if (text.isEmpty) return 'Harga wajib diisi.';
+                          return int.tryParse(text) == null
+                              ? 'Harga tidak valid.'
+                              : null;
+                        },
                       ),
-                      validator: (v) {
-                        final text = (v ?? '').trim();
-                        if (text.isEmpty) return 'Harga wajib diisi.';
-                        return int.tryParse(text) == null
-                            ? 'Harga tidak valid.'
-                            : null;
-                      },
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _description,
-                minLines: 3,
-                maxLines: 6,
-                maxLength: 5000,
-                decoration: const InputDecoration(
-                  labelText: 'Deskripsi (opsional)',
-                  alignLabelWithHint: true,
+              AdminField(
+                label: 'Deskripsi (opsional)',
+                child: TextFormField(
+                  controller: _description,
+                  minLines: 3,
+                  maxLines: 6,
+                  maxLength: 5000,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text('Ukuran', style: theme.textTheme.labelLarge),
+              Text('Ukuran', style: theme.textTheme.labelMedium),
               const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final size in _allSizes)
-                    _SizeChip(
-                      label: size,
-                      selected: _sizes.contains(size),
-                      onChanged: (on) => setState(() {
-                        if (on) {
-                          _sizes.add(size);
-                        } else {
-                          _sizes.remove(size);
-                        }
-                        _sizesError = null;
-                      }),
-                    ),
-                ],
+              SizeStrip(
+                sizes: _allSizes,
+                selected: _sizes,
+                onTap: (size) => setState(() {
+                  if (!_sizes.remove(size)) _sizes.add(size);
+                  _sizesError = null;
+                }),
               ),
               if (_sizesError != null) _FieldError(_sizesError!),
               const SizedBox(height: AppSpacing.xl),
-              Text('Gambar', style: theme.textTheme.labelLarge),
+              Text('Gambar', style: theme.textTheme.labelMedium),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Gambar pertama jadi foto utama. JPG, PNG, atau WebP, maks. 5 MB.',
+                'Gambar pertama jadi foto utama. JPG, PNG, atau WebP, maks. 2 MB.',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -365,40 +360,40 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ),
               if (_imagesError != null) _FieldError(_imagesError!),
               const SizedBox(height: AppSpacing.xl),
-              TextFormField(
-                controller: _shopee,
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Link Shopee (opsional)',
+              AdminField(
+                label: 'Link Shopee (opsional)',
+                child: TextFormField(
+                  controller: _shopee,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  validator: _optionalUrl,
                 ),
-                validator: _optionalUrl,
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _tokopedia,
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Link Tokopedia (opsional)',
+              AdminField(
+                label: 'Link Tokopedia (opsional)',
+                child: TextFormField(
+                  controller: _tokopedia,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  validator: _optionalUrl,
                 ),
-                validator: _optionalUrl,
               ),
               const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _sortOrder,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Urutan tampil',
-                  helperText: 'Angka kecil tampil lebih dulu di toko',
+              AdminField(
+                label: 'Urutan tampil',
+                child: TextFormField(
+                  controller: _sortOrder,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    helperText: 'Angka kecil tampil lebih dulu di toko',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: AppColors.surface,
-                activeTrackColor: AppColors.ink,
                 title: const Text('Tampilkan di toko'),
                 subtitle: Text(
                   _isActive
@@ -410,31 +405,14 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ),
               if (_formError != null) ...[
                 const SizedBox(height: AppSpacing.lg),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.dangerInk),
-                  ),
-                  child: Text(
-                    _formError!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: AppColors.dangerInk,
-                    ),
-                  ),
-                ),
+                InlineNotice(message: _formError!, danger: true),
               ],
               const SizedBox(height: AppSpacing.xl),
               Row(
                 children: [
                   FilledButton(
                     onPressed: (_saving || _uploading) ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('SIMPAN PRODUK'),
+                    child: Text(_saving ? 'MENYIMPAN…' : 'SIMPAN PRODUK'),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   OutlinedButton(
@@ -471,40 +449,10 @@ class _FieldError extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Text(
         message,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: AppColors.dangerInk),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.error,
+        ),
       ),
-    );
-  }
-}
-
-class _SizeChip extends StatelessWidget {
-  const _SizeChip({
-    required this.label,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool selected;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilterChip(
-      label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: selected ? AppColors.surface : AppColors.ink,
-      ),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: AppColors.ink,
-      backgroundColor: AppColors.surface,
-      side: const BorderSide(color: AppColors.lineStrong),
-      shape: const RoundedRectangleBorder(),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      onSelected: onChanged,
     );
   }
 }
@@ -522,26 +470,28 @@ class _ImageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Stack(
       children: [
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.lineStrong),
+            border: Border.all(color: scheme.outline),
           ),
-          child: ProductThumb(path: path, size: 132),
+          child: ProductThumb(path: path, size: 112),
         ),
         if (isCover)
           Positioned(
             left: 0,
             bottom: 0,
             child: Container(
-              color: AppColors.ink,
+              color: scheme.primary,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text(
                 'UTAMA',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: AppColors.surface),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onPrimary,
+                ),
               ),
             ),
           ),
@@ -549,13 +499,14 @@ class _ImageTile extends StatelessWidget {
           right: 0,
           top: 0,
           child: Material(
-            color: AppColors.surface,
+            color: scheme.surface,
             child: InkWell(
               onTap: onRemove,
+              // 18 px glyph + 15 px padding on both sides = 48 px target.
               child: const Tooltip(
                 message: 'Hapus gambar',
                 child: Padding(
-                  padding: EdgeInsets.all(6),
+                  padding: EdgeInsets.all(15),
                   child: Icon(Icons.close, size: 18),
                 ),
               ),
@@ -580,32 +531,30 @@ class _AddImageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final ink = enabled ? scheme.onSurface : context.palette.inkFaint;
     return InkWell(
       onTap: enabled ? onTap : null,
       child: Container(
-        width: 134,
-        height: 134,
+        width: 114,
+        height: 114,
         decoration: BoxDecoration(
           border: Border.all(
-            color: enabled ? AppColors.lineStrong : AppColors.line,
+            color: enabled ? scheme.outline : scheme.outlineVariant,
           ),
         ),
         child: Center(
           child: uploading
-              ? const CircularProgressIndicator(strokeWidth: 2)
+              ? const SizedBox(width: 56, child: LinearProgressIndicator())
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.add_photo_alternate_outlined,
-                      color: enabled ? AppColors.ink : AppColors.inkFaint,
-                    ),
+                    Icon(Icons.add_photo_alternate_outlined, color: ink),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       'TAMBAH',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: enabled ? AppColors.ink : AppColors.inkFaint,
-                      ),
+                      style: theme.textTheme.labelMedium?.copyWith(color: ink),
                     ),
                   ],
                 ),

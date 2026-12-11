@@ -42,6 +42,27 @@ void main() {
     expect(theme.appBarTheme.elevation, 0);
   });
 
+  test('komponen mengikuti ui-context', () {
+    final input = theme.inputDecorationTheme;
+    expect(input.border, isA<OutlineInputBorder>());
+    expect(input.filled, isTrue);
+    expect((input.focusedBorder! as OutlineInputBorder).borderSide.width, 2);
+    expect(input.floatingLabelStyle!.fontFamily, 'Inter');
+    expect(input.floatingLabelStyle!.fontSize, 12);
+
+    expect(theme.snackBarTheme.behavior, SnackBarBehavior.fixed);
+    expect(theme.dialogTheme.backgroundColor, AppColors.surface);
+    expect(theme.progressIndicatorTheme.linearMinHeight, 1);
+    expect(
+      theme.switchTheme.thumbColor!.resolve({WidgetState.selected}),
+      AppColors.surface,
+    );
+    expect(
+      theme.switchTheme.trackColor!.resolve({WidgetState.selected}),
+      AppColors.ink,
+    );
+  });
+
   test('skala spasi ui-context', () {
     expect(
       [

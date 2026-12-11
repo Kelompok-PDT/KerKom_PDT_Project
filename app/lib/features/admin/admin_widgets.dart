@@ -6,13 +6,14 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
 /// Scrollable page body with a title row, centred and capped for wide screens.
+/// Admin never uses display type: the page title tops out at `headlineMedium`.
 class AdminScrollBody extends StatelessWidget {
   const AdminScrollBody({
     super.key,
     required this.title,
     required this.children,
     this.actions = const [],
-    this.maxWidth = 1100,
+    this.maxWidth = 960,
   });
 
   final String title;
@@ -39,7 +40,7 @@ class AdminScrollBody extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: Theme.of(context).textTheme.headlineLarge,
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   if (actions.isNotEmpty)
                     Wrap(spacing: AppSpacing.sm, children: actions),
@@ -64,22 +65,23 @@ class ErrorPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Data tidak bisa dimuat',
-              style: Theme.of(context).textTheme.titleLarge,
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Data tidak bisa dimuat',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.error,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(message, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: AppSpacing.lg),
-            OutlinedButton(onPressed: onRetry, child: const Text('COBA LAGI')),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(message, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.lg),
+          OutlinedButton(onPressed: onRetry, child: const Text('COBA LAGI')),
+        ],
       ),
     );
   }
@@ -101,21 +103,73 @@ class EmptyPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.sm),
-            Text(body, style: theme.textTheme.bodyMedium),
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              action!,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.sm),
+              Text(body, style: theme.textTheme.bodyLarge),
+              if (action != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                action!,
+              ],
             ],
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// A label above the field, set in `labelMedium` uppercase. The theme has a
+/// floating label as a fallback, but no admin form relies on it.
+class AdminField extends StatelessWidget {
+  const AdminField({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        child,
+      ],
+    );
+  }
+}
+
+/// The result of a mutation, printed beside the thing it changed. A silent
+/// success is indistinguishable from a silent failure, and a toast is not
+/// allowed in this design.
+class InlineNotice extends StatelessWidget {
+  const InlineNotice({super.key, required this.message, this.danger = false});
+
+  final String message;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      message,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: danger ? theme.colorScheme.error : context.palette.successInk,
       ),
     );
   }
@@ -130,14 +184,15 @@ class ProductThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final placeholder = Container(
       width: size,
       height: size,
-      color: AppColors.surfaceRaised,
+      color: palette.surfaceRaised,
       child: Icon(
         Icons.image_not_supported_outlined,
         size: size / 3,
-        color: AppColors.inkFaint,
+        color: palette.inkFaint,
       ),
     );
     final source = path;
@@ -149,14 +204,14 @@ class ProductThumb extends StatelessWidget {
       child: CachedNetworkImage(
         imageUrl: AppConfig.resolveUrl(source),
         fit: BoxFit.cover,
-        placeholder: (_, _) => Container(color: AppColors.surfaceSunken),
+        placeholder: (_, _) => Container(color: palette.surfaceSunken),
         errorWidget: (_, _, _) => placeholder,
       ),
     );
   }
 }
 
-/// Small bordered tag: "Aktif" / "Nonaktif".
+/// Solid tag, no border: "Aktif" inverts, "Nonaktif" sinks into the page.
 class StatusTag extends StatelessWidget {
   const StatusTag({super.key, required this.active});
 
@@ -164,16 +219,68 @@ class StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.successInk : AppColors.inkMuted;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(border: Border.all(color: color)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      color: active ? scheme.primary : context.palette.surfaceRaised,
       child: Text(
         active ? 'AKTIF' : 'NONAKTIF',
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(color: color),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: active ? scheme.onPrimary : scheme.onSurfaceVariant,
+        ),
       ),
+    );
+  }
+}
+
+/// Destructive action: hairline in danger ink, fills hazard on hover.
+class DangerButton extends StatelessWidget {
+  const DangerButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: scheme.error,
+        side: BorderSide(color: scheme.error),
+        shape: const RoundedRectangleBorder(),
+      ).merge(
+        ButtonStyle(
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          side: WidgetStateProperty.resolveWith((states) {
+            return BorderSide(
+              color: scheme.error,
+              width: states.contains(WidgetState.focused) ? 2 : 1,
+            );
+          }),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.pressed)
+                ? context.palette.hazard
+                : Colors.transparent;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.pressed)
+                ? scheme.onError
+                : scheme.error;
+          }),
+        ),
+      ),
+      child: Text(label),
     );
   }
 }

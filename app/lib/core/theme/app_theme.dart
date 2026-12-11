@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_spacing.dart';
 
 const _display = 'ArchivoNarrow';
 const _body = 'Inter';
+
+/// Hairline normally, 2 px when focus lands on it. The border sits inside the
+/// box, so the button does not shift.
+WidgetStateProperty<BorderSide> _edge(Color color) {
+  return WidgetStateProperty.resolveWith((states) {
+    final focused = states.contains(WidgetState.focused);
+    return BorderSide(color: color, width: focused ? 2 : 1);
+  });
+}
 
 ThemeData buildAppTheme() {
   final textTheme = const TextTheme(
@@ -106,6 +116,13 @@ ThemeData buildAppTheme() {
     textTheme: textTheme,
     extensions: const [AppPalette.light],
     visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    hoverColor: AppColors.surfaceRaised,
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: AppColors.ink,
+      selectionColor: AppColors.surfaceRaised,
+      selectionHandleColor: AppColors.ink,
+    ),
     appBarTheme: const AppBarTheme(
       toolbarHeight: 56,
       backgroundColor: AppColors.surface,
@@ -124,6 +141,49 @@ ThemeData buildAppTheme() {
       ),
       shape: Border(bottom: BorderSide(color: AppColors.line)),
     ),
+    // 48 px, 1 px black border, 2 px inner rule on focus, square. The label
+    // sits above the field, so a floating label is only a fallback here.
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: AppColors.surface,
+      constraints: const BoxConstraints(minHeight: 48),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
+      border: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.lineStrong),
+      ),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.lineStrong),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.lineStrong, width: 2),
+      ),
+      errorBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.dangerInk),
+      ),
+      focusedErrorBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.dangerInk, width: 2),
+      ),
+      disabledBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.line),
+      ),
+      labelStyle: textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
+      floatingLabelStyle: textTheme.labelMedium?.copyWith(color: AppColors.ink),
+      hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.inkFaint),
+      helperStyle: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+      errorStyle: textTheme.bodySmall?.copyWith(color: AppColors.dangerInk),
+      counterStyle: textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+      prefixIconColor: AppColors.inkMuted,
+      suffixIconColor: AppColors.inkMuted,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
@@ -131,9 +191,7 @@ ThemeData buildAppTheme() {
           EdgeInsets.symmetric(horizontal: 24),
         ),
         shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
-        side: const WidgetStatePropertyAll(
-          BorderSide(color: AppColors.lineStrong),
-        ),
+        side: _edge(AppColors.lineStrong),
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         // Inverts on hover: fill flips to white, text and border stay black.
@@ -166,9 +224,7 @@ ThemeData buildAppTheme() {
           EdgeInsets.symmetric(horizontal: 24),
         ),
         shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
-        side: const WidgetStatePropertyAll(
-          BorderSide(color: AppColors.lineStrong),
-        ),
+        side: _edge(AppColors.lineStrong),
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         // The inverse of the primary button.
@@ -190,6 +246,105 @@ ThemeData buildAppTheme() {
           return AppColors.ink;
         }),
       ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        ),
+        shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+        side: _edge(AppColors.lineStrong),
+        textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.inkFaint;
+          }
+          return AppColors.ink;
+        }),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.surface,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.lineStrong),
+      ),
+      insetPadding: const EdgeInsets.all(AppSpacing.xl),
+      titleTextStyle: textTheme.titleLarge,
+      contentTextStyle: textTheme.bodyMedium,
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.lg,
+      ),
+    ),
+    drawerTheme: const DrawerThemeData(
+      backgroundColor: AppColors.surface,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.line),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+        shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        return states.contains(WidgetState.selected)
+            ? AppColors.surface
+            : AppColors.inkMuted;
+      }),
+      trackColor: WidgetStateProperty.resolveWith((states) {
+        return states.contains(WidgetState.selected)
+            ? AppColors.ink
+            : AppColors.surfaceRaised;
+      }),
+      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+        return states.contains(WidgetState.selected)
+            ? AppColors.lineStrong
+            : AppColors.line;
+      }),
+      trackOutlineWidth: const WidgetStatePropertyAll(1),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+    ),
+    // The loading line is 1 px of black; there is no spinner in this design.
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.ink,
+      linearTrackColor: AppColors.surfaceRaised,
+      linearMinHeight: 1,
+      circularTrackColor: AppColors.surfaceRaised,
+      borderRadius: BorderRadius.zero,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: AppColors.ink,
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: AppColors.surface,
+      ),
+      actionTextColor: AppColors.surface,
+      behavior: SnackBarBehavior.fixed,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: const BoxDecoration(color: AppColors.ink),
+      textStyle: textTheme.bodySmall?.copyWith(color: AppColors.surface),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      waitDuration: const Duration(milliseconds: 400),
     ),
     cardTheme: const CardThemeData(
       color: AppColors.surface,

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
 /// Frame around every logged-in admin page: sidebar on wide screens,
@@ -29,8 +28,12 @@ class AdminShell extends ConsumerWidget {
           children: [
             Container(
               width: _sidebarWidth,
-              decoration: const BoxDecoration(
-                border: Border(right: BorderSide(color: AppColors.line)),
+              decoration: BoxDecoration(
+                border: Border(
+                  right: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
               ),
               child: _AdminNav(
                 location: location,
@@ -151,9 +154,11 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.surface : AppColors.ink;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = selected ? scheme.onPrimary : scheme.onSurface;
     return Material(
-      color: selected ? AppColors.ink : Colors.transparent,
+      color: selected ? scheme.primary : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -167,9 +172,7 @@ class _NavTile extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Text(
                 label,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: color),
+                style: theme.textTheme.labelLarge?.copyWith(color: color),
               ),
             ],
           ),

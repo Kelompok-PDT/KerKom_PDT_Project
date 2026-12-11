@@ -133,7 +133,7 @@ void main() {
     container.read(routerProvider).go('/admin');
     await tester.pumpAndSettle();
 
-    expect(find.text('LOGIN'), findsOneWidget);
+    expect(find.text('MASUK'), findsOneWidget);
     expect(find.text('Dashboard'), findsNothing);
   });
 
@@ -149,6 +149,6 @@ void main() {
 
     await container.read(authControllerProvider.notifier).logout();
     await tester.pumpAndSettle();
-    expect(find.text('LOGIN'), findsOneWidget);
+    expect(find.text('MASUK'), findsOneWidget);
   });
 }
