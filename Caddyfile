@@ -1,0 +1,23 @@
+# Local production-like origin. One port serves the Flutter web build,
+# proxies /api to Express, and serves uploaded images.
+# Production swaps :8080 for the public hostname and gets TLS from Caddy.
+:8080 {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle /uploads/* {
+		root * "/home/bronkie/My Coding Project/All Project/KerKom_PDT_Project/backend"
+		file_server
+	}
+
+	handle {
+		root * "/home/bronkie/My Coding Project/All Project/KerKom_PDT_Project/app/build/web"
+		# Flutter web currently uses hash routes, so this only becomes
+		# load-bearing once usePathUrlStrategy() is enabled.
+		try_files {path} /index.html
+		file_server
+	}
+}
