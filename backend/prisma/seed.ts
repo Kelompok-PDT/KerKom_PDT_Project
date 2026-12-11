@@ -3,6 +3,7 @@ import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcrypt";
 
+import { env } from "../src/config/env.js";
 import { prisma } from "../src/db/prisma.js";
 
 const backendRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,16 +51,24 @@ for (const { sources, ...product } of products) {
   });
 }
 
-// Seed admin
-const adminEmail = process.env.ADMIN_EMAIL ?? "admin@hellomonday.local";
-const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin123";
-const passwordHash = await bcrypt.hash(adminPassword, 10);
+// Seed admin. bcrypt reads 72 bytes at most, so refuse a longer password
+// instead of silently hashing a truncated one.
+if (Buffer.byteLength(env.adminPassword, "utf8") < 8) {
+  throw new Error("ADMIN_PASSWORD must be at least 8 characters");
+}
+if (Buffer.byteLength(env.adminPassword, "utf8") > 72) {
+  throw new Error("ADMIN_PASSWORD must be 72 bytes or fewer");
+}
+const passwordHash = await bcrypt.hash(env.adminPassword, 10);
 
 await prisma.admin.upsert({
-  where: { email: adminEmail },
+  where: { email: env.adminEmail },
   update: { passwordHash },
-  create: { email: adminEmail, passwordHash },
+  create: { email: env.adminEmail, passwordHash },
 });
 
+// One login only: a previous seed's default must not survive a credential change.
+await prisma.admin.deleteMany({ where: { email: { not: env.adminEmail } } });
+
 await prisma.$disconnect();
-console.log(`seeded ${products.length} products`);
+console.log(`seeded ${products.length} products and admin ${env.adminEmail}`);
