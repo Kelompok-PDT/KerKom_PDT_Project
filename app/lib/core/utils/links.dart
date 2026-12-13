@@ -21,6 +21,19 @@ Uri whatsappUri({String? productName, String? size}) {
   );
 }
 
+/// Footer channels. One constant each, so the owner moves a link without
+/// touching the layout; an empty string drops that icon instead of shipping a
+/// dead one.
+const instagramUrl =
+    'https://www.instagram.com/xeereyvan_?lqvp=MXN3b3NqcjVxNW9zag==';
+const tiktokUrl = 'https://www.tiktok.com/@mothershipsg?_r=1&_t=ZS-9CBixl6YNlP';
+const shopeeUrl = 'https://id.shp.ee/CngMXcJG';
+const tokopediaUrl = 'https://tk.tokopedia.com/ZSGkJkE8S/';
+const contactEmail = 'mhdreyvan12@gmail.com';
+
+/// `mailto:` hands the address to whichever mail app the device has.
+Uri mailtoUri() => Uri(scheme: 'mailto', path: contactEmail);
+
 /// Opens a link outside the app. Every tap handler on every target calls this
 /// directly: browsers only honour the launch while the gesture is still live.
 Future<void> openLink(BuildContext context, Uri uri) async {
