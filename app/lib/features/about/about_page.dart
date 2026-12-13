@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -10,9 +9,9 @@ import '../../core/widgets/public_footer.dart';
 
 /// About: a 16:9 brand clip, the brand introduction, the vision, the mission.
 ///
-/// The clip is a silent asset so every browser permits autoplay. Linux and
-/// Windows have no `video_player` implementation; there the poster frame stays
-/// in place instead of an empty box.
+/// The clip is a silent asset so every browser permits autoplay. Until the
+/// controller initializes — or if it fails — the poster frame stays in place
+/// instead of an empty box.
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
 
@@ -21,7 +20,7 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  static const _clip = 'assets/media/about-hero.mp4';
+  static const _clip = 'assets/media/9594360-uhd_4096_2160_25fps.mp4';
   static const _poster = 'assets/media/about-hero-poster.jpg';
 
   VideoPlayerController? _video;
@@ -33,13 +32,6 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   Future<void> _start() async {
-    // video_player has no Linux or Windows implementation. Keep the poster
-    // frame rather than constructing a controller that can never initialize.
-    if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.linux ||
-            defaultTargetPlatform == TargetPlatform.windows)) {
-      return;
-    }
     final video = VideoPlayerController.asset(_clip);
     try {
       await video.initialize();
@@ -242,17 +234,15 @@ const _brand =
 
 // Copy below is a slot for the owner's own words, not invented brand claims.
 const _vision = [
-  '[Visi 1 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 2 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 3 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 4 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 5 — tulis satu kalimat visi brand di sini.]',
+  'Menjadi brand kaos pilihan anak muda yang nyaman dipakai sehari-hari.',
+  'Menjadi wadah bagi gen-z untuk mengekspresikan diri lewat pakaian.',
+  'Tumbuh bersama komunitas anak muda Indonesia.',
 ];
 
-const _missionLead = '[Subjudul misi — ringkasan arah brand di sini.]';
+const _missionLead = 'Membuat kaos yang nyaman, berkarakter, dan terjangkau untuk Gen Z.';
 
 const _missions = [
-  '[Misi 1 — tulis satu kalimat misi di sini.]',
-  '[Misi 2 — tulis satu kalimat misi di sini.]',
-  '[Misi 3 — tulis satu kalimat misi di sini.]',
+  'Menghadirkan desain kaos yang unik dan relevan dengan gaya anak muda.',
+  'Menjaga kenyamanan dan kualitas di setiap produk yang dirilis.',
+  'Membuat produk mudah didapat lewat marketplace dan media sosial.',
 ];

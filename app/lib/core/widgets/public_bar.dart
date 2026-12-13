@@ -282,6 +282,11 @@ final List<PublicNavItem> publicNavItems = [
     go: (context) => _go(context, '/policy'),
     isActive: (location) => location == '/policy',
   ),
+  PublicNavItem(
+    'ADMIN',
+    go: (context) => _go(context, '/admin'),
+    isActive: (location) => location == '/admin',
+  ),
 ];
 
 /// Section hints the landing listens for, so it can scroll that region in.
