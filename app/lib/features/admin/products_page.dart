@@ -131,10 +131,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_notice != null) ...[
-                  InlineNotice(message: _notice!, danger: _noticeDanger),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
                 AdminField(
                   label: 'Cari',
                   child: TextField(
