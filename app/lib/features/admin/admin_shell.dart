@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
-/// Frame around every logged-in admin page: sidebar on wide screens,
-/// app bar + drawer on narrow ones.
+/// Frame around every logged-in admin page: a fixed sidebar on wide screens,
+/// a top bar with a full-screen menu panel on narrow ones.
 class AdminShell extends ConsumerWidget {
   const AdminShell({super.key, required this.location, required this.child});
 
@@ -15,10 +16,12 @@ class AdminShell extends ConsumerWidget {
 
   static const double _wideBreakpoint = 900;
   static const double _sidebarWidth = 240;
+  static const double _barHeight = 96;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void logout() => ref.read(authControllerProvider.notifier).logout();
+    void navigate(String path) => context.go(path);
 
     final wide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
     if (wide) {
@@ -37,7 +40,7 @@ class AdminShell extends ConsumerWidget {
               ),
               child: _AdminNav(
                 location: location,
-                onNavigate: (path) => context.go(path),
+                onNavigate: navigate,
                 onLogout: logout,
               ),
             ),
@@ -48,23 +51,106 @@ class AdminShell extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('HELLO MONDAY ADMIN')),
-      drawer: Drawer(
-        child: SafeArea(
-          child: Builder(
-            builder: (drawerContext) => _AdminNav(
-              location: location,
-              onNavigate: (path) {
-                // The shell outlives navigation, so the drawer must be closed by hand.
-                Scaffold.of(drawerContext).closeDrawer();
-                context.go(path);
-              },
-              onLogout: logout,
+      appBar: AppBar(
+        toolbarHeight: _barHeight,
+        titleSpacing: AppSpacing.lg,
+        title: Row(
+          children: [
+            IconButton(
+              tooltip: 'Menu',
+              icon: const Icon(Icons.menu),
+              onPressed: () => _openMenu(
+                context,
+                location: location,
+                navigate: navigate,
+                logout: logout,
+              ),
             ),
-          ),
+            // Expanded + the matching spacer keeps the wordmark true centre.
+            const Expanded(child: Center(child: _Brand(center: true))),
+            const SizedBox(width: 48),
+          ],
         ),
       ),
       body: child,
+    );
+  }
+
+  /// The spec's full-screen black panel, the same mechanism as the public bar.
+  void _openMenu(
+    BuildContext context, {
+    required String location,
+    required ValueChanged<String> navigate,
+    required VoidCallback logout,
+  }) {
+    showDialog<void>(
+      context: context,
+      barrierColor: AppColors.ink,
+      builder: (dialog) => Scaffold(
+        backgroundColor: AppColors.ink,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final item in adminNavItems)
+                        _PanelLink(
+                          label: item.label,
+                          active: item.isActive(location),
+                          onTap: () {
+                            Navigator.of(dialog).pop();
+                            item.selected(navigate, logout);
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: AppSpacing.sm,
+                right: AppSpacing.sm,
+                child: IconButton(
+                  tooltip: 'Tutup menu',
+                  color: AppColors.surface,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(dialog).pop(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The mark, then the panel's name under it. The PNG, not the SVG: see the
+/// pinned rendition in `feature-specs/3-admin-navbar-app.md`.
+class _Brand extends StatelessWidget {
+  const _Brand({this.center = false});
+
+  final bool center;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: center
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        Image.asset(
+          'assets/logo/logo_wordmark.png',
+          height: 30,
+          semanticLabel: 'Hello Monday',
+          filterQuality: FilterQuality.medium,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text('ADMIN PANEL', style: Theme.of(context).textTheme.labelMedium),
+      ],
     );
   }
 }
@@ -80,59 +166,38 @@ class _AdminNav extends StatelessWidget {
   final ValueChanged<String> onNavigate;
   final VoidCallback onLogout;
 
-  bool _isSelected(String path) =>
-      path == '/admin' ? location == '/admin' : location.startsWith(path);
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
+        const Padding(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.xl,
             AppSpacing.xl,
             AppSpacing.xl,
             AppSpacing.lg,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('HELLO MONDAY', style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text('Admin toko', style: theme.textTheme.bodySmall),
-            ],
-          ),
+          child: _Brand(),
         ),
         const Divider(),
         const SizedBox(height: AppSpacing.sm),
-        _NavTile(
-          label: 'DASHBOARD',
-          icon: Icons.space_dashboard_outlined,
-          selected: _isSelected('/admin'),
-          onTap: () => onNavigate('/admin'),
-        ),
-        _NavTile(
-          label: 'PRODUK',
-          icon: Icons.checkroom_outlined,
-          selected: _isSelected('/admin/produk'),
-          onTap: () => onNavigate('/admin/produk'),
-        ),
+        for (final item in adminNavItems.where((item) => item.bottom == false))
+          _NavTile(
+            label: item.label,
+            icon: item.icon,
+            selected: item.isActive(location),
+            onTap: () => item.selected(onNavigate, onLogout),
+          ),
         const Spacer(),
         const Divider(),
-        _NavTile(
-          label: 'LIHAT TOKO',
-          icon: Icons.storefront_outlined,
-          selected: false,
-          onTap: () => onNavigate('/'),
-        ),
-        _NavTile(
-          label: 'KELUAR',
-          icon: Icons.logout,
-          selected: false,
-          onTap: onLogout,
-        ),
+        for (final item in adminNavItems.where((item) => item.bottom))
+          _NavTile(
+            label: item.label,
+            icon: item.icon,
+            selected: false,
+            onTap: () => item.selected(onNavigate, onLogout),
+          ),
         const SizedBox(height: AppSpacing.sm),
       ],
     );
@@ -181,3 +246,97 @@ class _NavTile extends StatelessWidget {
     );
   }
 }
+
+/// A menu entry on the black panel: white, larger, same active rule.
+class _PanelLink extends StatelessWidget {
+  const _PanelLink({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.surface,
+        minimumSize: const Size(48, 48),
+        side: BorderSide.none,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xl,
+          vertical: AppSpacing.md,
+        ),
+        textStyle: theme.textTheme.headlineMedium!.copyWith(
+          fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+          decoration: active ? TextDecoration.underline : TextDecoration.none,
+          decorationColor: theme.colorScheme.surface,
+          decorationThickness: 2,
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+}
+
+/// One entry in the admin menu: its label, icon, and what a tap does.
+class AdminNavItem {
+  const AdminNavItem({
+    required this.label,
+    required this.icon,
+    required this.isActive,
+    required this.selected,
+    this.bottom = false,
+  });
+
+  final String label;
+  final IconData icon;
+
+  /// Whether the current location belongs to this item.
+  final bool Function(String location) isActive;
+
+  /// A route, or the action behind `LOG OUT`.
+  final void Function(ValueChanged<String> navigate, VoidCallback logout)
+  selected;
+
+  /// The spec's last column: `VIEW STORE` and `LOG OUT` sit at the bottom.
+  final bool bottom;
+}
+
+bool _under(String path, String location) =>
+    path == '/admin' ? location == '/admin' : location.startsWith(path);
+
+/// The spec's order: Dashboard, Product; then View Store, Log Out at the bottom.
+final List<AdminNavItem> adminNavItems = [
+  AdminNavItem(
+    label: 'DASHBOARD',
+    icon: Icons.space_dashboard_outlined,
+    isActive: (location) => _under('/admin', location),
+    selected: (navigate, _) => navigate('/admin'),
+  ),
+  AdminNavItem(
+    label: 'PRODUCT',
+    icon: Icons.checkroom_outlined,
+    isActive: (location) => _under('/admin/produk', location),
+    selected: (navigate, _) => navigate('/admin/produk'),
+  ),
+  AdminNavItem(
+    label: 'VIEW STORE',
+    icon: Icons.storefront_outlined,
+    isActive: (_) => false,
+    selected: (navigate, _) => navigate('/'),
+    bottom: true,
+  ),
+  AdminNavItem(
+    label: 'LOG OUT',
+    icon: Icons.logout,
+    isActive: (_) => false,
+    selected: (_, logout) => logout(),
+    bottom: true,
+  ),
+];
