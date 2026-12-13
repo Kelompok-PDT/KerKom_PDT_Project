@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,23 +8,96 @@ import '../../core/api/products_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/product_card.dart';
+import '../../core/widgets/public_band.dart';
 import '../../core/widgets/public_bar.dart';
+import '../../core/widgets/public_footer.dart';
 
-/// Landing: the brand statement beside the hero photograph, then the latest
-/// drop and the about copy.
+/// Landing: the swipeable hero banner, then the latest drop strip. There is no
+/// brand/ABOUT copy here — that lives on `/about-us`.
 ///
-/// The layout is ported from the source `HomePage` — headline and photo side by
-/// side, a four-up product strip under it — rebuilt with this project's tokens:
-/// square corners, hairlines, no shadow, no newsletter form (there is no list
-/// behind it, so the form would be a lie).
-class LandingPage extends ConsumerWidget {
+/// The hero is the image at its own aspect ratio — never cropped — with one
+/// call to action into the catalog overlaid at the bottom centre. Built with
+/// this project's tokens: square corners, hairlines, no shadow, no newsletter
+/// form (there is no list behind it, so the form would be a lie).
+class LandingPage extends ConsumerStatefulWidget {
   const LandingPage({super.key});
 
-  static const _hero = 'assets/lifestyle/hero.jpeg';
+  /// The latest-drop strip, so the navbar's "Latest drop" can bring it into view
+  /// instead of navigating to a second copy of the landing page.
+  static final latestDropKey = GlobalKey();
+
+  /// The footer, so the navbar's "Contact" can bring it into view.
+  static final footerKey = GlobalKey();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final products = ref.watch(productsProvider);
+  ConsumerState<LandingPage> createState() => _LandingPageState();
+}
+
+class _LandingPageState extends ConsumerState<LandingPage> {
+  /// The last hint (`section:tap`) that was scrolled for, so a rebuild or a
+  /// resize does not yank the page back to that section.
+  String? _handledHint;
+
+  static const _banners = [
+    'assets/lifestyle/IMG_5513.JPG.jpeg',
+    'assets/lifestyle/IMG_5515.JPG.jpeg',
+    'assets/lifestyle/IMG_5520.JPG.jpeg',
+    'assets/lifestyle/IMG_5521.JPG.jpeg',
+    'assets/lifestyle/IMG_5522.JPG.jpeg',
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // `GoRouter.maybeOf` looks the router up without depending on it, so the
+    // same page would never rebuild for a query-only `go()`. Reading the state
+    // here registers that dependency; the try keeps bare `MaterialApp` tests
+    // (page pumped without a router) working.
+    try {
+      GoRouterState.of(context);
+    } on GoError {
+      // No GoRouter above this page.
+    }
+    _scrollToSectionIfAsked();
+  }
+
+  /// The navbar cannot call a method on this page, so it travels as
+  /// `/?section=<name>&tap=N` and this is where the hint is honoured. The tap
+  /// counter is what makes the second tap a new location to react to.
+  void _scrollToSectionIfAsked() {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final uri = router.state.uri;
+    if (uri.path != '/') return;
+    final section = uri.queryParameters['section'];
+    final target = switch (section) {
+      latestDropSection => LandingPage.latestDropKey,
+      contactSection => LandingPage.footerKey,
+      _ => null,
+    };
+    if (target == null) return;
+    final hint = '$section:${uri.queryParameters['tap'] ?? ''}';
+    if (hint == _handledHint) return;
+    _handledHint = hint;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = target.currentContext;
+      if (!mounted || context == null) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows =
+        ref.watch(productsProvider).value?.take(4).toList() ??
+        const <Product>[];
 
     return Scaffold(
       appBar: const PublicBar(location: '/'),
@@ -31,15 +105,9 @@ class LandingPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _Hero(image: _hero),
-            products.maybeWhen(
-              data: (rows) => rows.isEmpty
-                  ? const SizedBox.shrink()
-                  : _LatestDrop(rows: rows.take(4).toList()),
-              orElse: () => const SizedBox.shrink(),
-            ),
-            const _Brand(),
-            const _Footer(),
+            const _HeroCarousel(images: _banners),
+            _LatestDrop(rows: rows, key: LandingPage.latestDropKey),
+            PublicFooter(key: LandingPage.footerKey),
           ],
         ),
       ),
@@ -47,79 +115,140 @@ class LandingPage extends ConsumerWidget {
   }
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero({required this.image});
+/// Full-bleed banner carousel. The frame is the image's own 896×1200 ratio, so
+/// the photo is never cropped at any width; the page scrolls to show the rest.
+/// One button is overlaid at the bottom centre. Swipe, drag, or use the bars
+/// underneath; it never auto-advances, so nothing moves while it is read.
+class _HeroCarousel extends StatefulWidget {
+  const _HeroCarousel({required this.images});
 
-  final String image;
+  final List<String> images;
+
+  @override
+  State<_HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<_HeroCarousel> {
+  static const _bannerAspect = 896 / 1200;
+
+  final _pages = PageController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _select(int page) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(page);
+      return;
+    }
+    _pages.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final palette = context.palette;
 
-    final copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('CREATE A FASHION VIBE', style: theme.textTheme.displayMedium),
-        const SizedBox(height: AppSpacing.lg),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Text(
-            'Kaos hitam untuk anak gen-z yang sehari-hari pakai kaos buat '
-            'kuliah.',
-            style: theme.textTheme.bodyLarge,
+    return ColoredBox(
+      color: theme.colorScheme.surface,
+      child: Column(
+        children: [
+          Stack(
+            children: [
+              AspectRatio(
+                aspectRatio: _bannerAspect,
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(
+                    dragDevices: {
+                      PointerDeviceKind.touch,
+                      PointerDeviceKind.mouse,
+                      PointerDeviceKind.trackpad,
+                      PointerDeviceKind.stylus,
+                    },
+                  ),
+                  child: PageView.builder(
+                    controller: _pages,
+                    itemCount: widget.images.length,
+                    onPageChanged: (page) => setState(() => _index = page),
+                    // `contain` on a frame matching the image: no crop even if
+                    // a future banner ships a different ratio.
+                    itemBuilder: (_, page) => Image.asset(
+                      widget.images[page],
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) =>
+                          ColoredBox(color: palette.surfaceSunken),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: AppSpacing.xxl,
+                child: Center(
+                  child: FilledButton(
+                    onPressed: () => context.go('/katalog'),
+                    child: const Text('LIHAT KATALOG'),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        FilledButton(
-          onPressed: () => context.go('/katalog'),
-          child: const Text('LIHAT KATALOG'),
-        ),
-      ],
-    );
-
-    final photo = AspectRatio(
-      aspectRatio: 3 / 4,
-      child: Image.asset(
-        image,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        errorBuilder: (_, _, _) =>
-            ColoredBox(color: context.palette.surfaceSunken),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var page = 0; page < widget.images.length; page++)
+                Semantics(
+                  button: true,
+                  selected: page == _index,
+                  label: 'Banner ${page + 1} dari ${widget.images.length}',
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: InkWell(
+                      onTap: () => _select(page),
+                      child: Center(
+                        child: Container(
+                          width: 24,
+                          height: 2,
+                          color: page == _index
+                              ? theme.colorScheme.onSurface
+                              : theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
       ),
-    );
-
-    return _Band(
-      child: wide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(flex: 3, child: copy),
-                const SizedBox(width: AppSpacing.band),
-                Expanded(flex: 2, child: photo),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                photo,
-                const SizedBox(height: AppSpacing.xxl),
-                copy,
-              ],
-            ),
     );
   }
 }
 
+/// The "Latest Drop" strip under the banner: a sunken band with the heading,
+/// a link to the catalog, and the newest products in the standard grid.
 class _LatestDrop extends StatelessWidget {
-  const _LatestDrop({required this.rows});
+  const _LatestDrop({super.key, required this.rows});
 
   final List<Product> rows;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return _Band(
+    return PublicBand(
       sunken: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,90 +270,6 @@ class _LatestDrop extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl),
           ProductGrid(rows: rows),
         ],
-      ),
-    );
-  }
-}
-
-class _Brand extends StatelessWidget {
-  const _Brand();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return _Band(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('ABOUT', style: theme.textTheme.headlineLarge),
-          const SizedBox(height: AppSpacing.lg),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 780),
-            child: Text(
-              'Product Hello Monday adalah sebuah brand baju yang dibuat dan '
-              'dibangun untuk anak-anak gen-z yang sehari-hari senang '
-              'menggunakan baju kaos untuk kuliah.',
-              style: theme.textTheme.bodyLarge,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gutter = MediaQuery.sizeOf(context).width >= 900
-        ? AppSpacing.band
-        : AppSpacing.xl;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: gutter,
-        vertical: AppSpacing.xl,
-      ),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
-      ),
-      child: Text('© 2026 HELLO MONDAY', style: theme.textTheme.labelMedium),
-    );
-  }
-}
-
-/// A full-width band with the page gutter, capped so wide screens stay readable.
-class _Band extends StatelessWidget {
-  const _Band({required this.child, this.sunken = false});
-
-  final Widget child;
-  final bool sunken;
-
-  @override
-  Widget build(BuildContext context) {
-    final gutter = MediaQuery.sizeOf(context).width >= 900
-        ? AppSpacing.band
-        : AppSpacing.xl;
-    return ColoredBox(
-      color: sunken
-          ? context.palette.surfaceSunken
-          : Theme.of(context).colorScheme.surface,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: gutter,
-          vertical: AppSpacing.section,
-        ),
-        // `width: double.infinity` inside the cap: without it `Center` gives the
-        // child loose constraints, so a Column shrinks to its widest line and
-        // centres instead of starting on the gutter.
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1440),
-            child: SizedBox(width: double.infinity, child: child),
-          ),
-        ),
       ),
     );
   }
