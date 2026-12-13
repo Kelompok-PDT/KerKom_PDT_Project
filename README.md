@@ -331,6 +331,8 @@ release memakai origin yang sama dengan situs (untuk produksi di belakang Caddy)
 | `/#/admin`                   | AppBar `ADMIN`                                |
 | `/#/tidak-ada`               | `404`, path yang diminta, tombol `KE BERANDA` |
 
+**Catatan routing:** Saat development pakai Caddy di port 8080, route di atas diakses melalui `http://localhost:8080`. Tanpa Caddy, Flutter harus menghubungkan langsung ke `http://localhost:3000` dan routing file/`index.html` harus dihandle oleh Express.
+
 Klik `KATALOG` dari landing harus berpindah halaman tanpa reload penuh.
 
 Catatan: halaman masih placeholder, jadi **belum ada request API dari UI**. Data produk

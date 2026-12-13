@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-
+import '../../features/about/about_page.dart';
 import '../../features/admin/admin_shell.dart';
 import '../../features/admin/dashboard_page.dart';
 import '../../features/admin/login_page.dart';
@@ -10,6 +10,7 @@ import '../../features/admin/product_form_page.dart';
 import '../../features/admin/products_page.dart';
 import '../../features/catalog/catalog_page.dart';
 import '../../features/landing/landing_page.dart';
+import '../../features/policy/policy_page.dart';
 import '../../features/product/product_page.dart';
 import '../auth/auth_controller.dart';
 
@@ -36,6 +37,8 @@ GoRouter createRouter({
     routes: [
       GoRoute(path: '/', builder: (_, _) => const LandingPage()),
       GoRoute(path: '/katalog', builder: (_, _) => const CatalogPage()),
+      GoRoute(path: '/about-us', builder: (_, _) => const AboutPage()),
+      GoRoute(path: '/policy', builder: (_, _) => const PolicyPage()),
       GoRoute(
         path: '/produk/:slug',
         builder: (_, state) => ProductPage(slug: state.pathParameters['slug']!),
