@@ -37,17 +37,12 @@ class _FakeAdminRepository extends AdminProductsRepository {
   Future<List<Product>> fetchAll() async => const [_tee];
 }
 
-Future<ProviderContainer> _pumpApp(
-  WidgetTester tester, {
-  String? token,
-}) async {
+Future<ProviderContainer> _pumpApp(WidgetTester tester, {String? token}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         tokenStorageProvider.overrideWithValue(MemoryTokenStorage(token)),
-        productsRepositoryProvider.overrideWithValue(
-          _FakeProductsRepository(),
-        ),
+        productsRepositoryProvider.overrideWithValue(_FakeProductsRepository()),
         adminProductsRepositoryProvider.overrideWithValue(
           _FakeAdminRepository(),
         ),
@@ -75,11 +70,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('CREATE A FASHION VIBE'), findsOneWidget);
+    expect(find.text('LIHAT KATALOG'), findsOneWidget);
 
     router.go('/katalog');
     await tester.pumpAndSettle();
     expect(find.text('A TEE'), findsOneWidget);
+
+    router.go('/about-us');
+    await tester.pumpAndSettle();
+    expect(find.text('VISI'), findsOneWidget);
+    expect(find.text('MISI'), findsOneWidget);
 
     router.go('/produk/a-tee');
     await tester.pumpAndSettle();
