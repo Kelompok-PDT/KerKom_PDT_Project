@@ -15,7 +15,7 @@ class PublicFooter extends StatelessWidget {
 
   /// Owned by the shop, not by this build — `feature-specs/4-footer.md` forbids
   /// inventing an address, and `/policy` uses the same bracketed placeholder.
-  static const address = '[ Alamat toko — diisi pemilik. ]';
+  static const address = '[ Bekasi, Jawa Barat, Indonesia]';
 
   static const _copyright =
       'Copyright © 2026 Hello Monday, All rights reserved.';

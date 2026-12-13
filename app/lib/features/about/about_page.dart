@@ -242,17 +242,15 @@ const _brand =
 
 // Copy below is a slot for the owner's own words, not invented brand claims.
 const _vision = [
-  '[Visi 1 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 2 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 3 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 4 — tulis satu kalimat visi brand di sini.]',
-  '[Visi 5 — tulis satu kalimat visi brand di sini.]',
+   'Menjadi brand kaos pilihan anak muda yang nyaman dipakai sehari-hari.',
+  'Menjadi wadah bagi gen-z untuk mengekspresikan diri lewat pakaian.',
+  'Tumbuh bersama komunitas anak muda Indonesia.',
 ];
 
-const _missionLead = '[Subjudul misi — ringkasan arah brand di sini.]';
+const _missionLead = 'Membuat kaos yang nyaman, berkarakter, dan terjangkau untuk Gen Z.';
 
 const _missions = [
-  '[Misi 1 — tulis satu kalimat misi di sini.]',
-  '[Misi 2 — tulis satu kalimat misi di sini.]',
-  '[Misi 3 — tulis satu kalimat misi di sini.]',
+  'Menghadirkan desain kaos yang unik dan relevan dengan gaya anak muda.',
+  'Menjaga kenyamanan dan kualitas di setiap produk yang dirilis.',
+  'Membuat produk mudah didapat lewat marketplace dan media sosial.',
 ];
