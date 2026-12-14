@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hello_monday/core/config/app_config.dart';
@@ -80,13 +81,20 @@ void main() {
   });
 
   test('debug tanpa dart-define memakai API lokal', () {
-    expect(AppConfig.apiBaseUrl, 'http://localhost:3000');
+    // Desktop/web dev talks to localhost; the Android emulator reaches this
+    // machine's loopback through its 10.0.2.2 alias.
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     expect(
       RequestOptions(path: '/api/products', baseUrl: AppConfig.apiBaseUrl)
           .uri
           .toString(),
       'http://localhost:3000/api/products',
     );
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(AppConfig.apiBaseUrl, 'http://10.0.2.2:3000');
+
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('lima font ada di disk', () {

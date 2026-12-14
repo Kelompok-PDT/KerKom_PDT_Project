@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The dev API is plain http on the host machine; Android blocks cleartext
+         by default, so debug builds opt in. Release keeps the default. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
