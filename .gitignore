@@ -4,7 +4,13 @@
 /.idea/workspace.xml
 .agents
 
-doc/
+doc/diagram
+doc/img
+doc/img_andro
+doc/img_web
+doc/tutorial
+doc/image.png
+
 # design diagram
 diagram/
 
