@@ -8,6 +8,7 @@ import '../../core/api/admin_products_repository.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/product.dart';
 import '../../core/api/product_input.dart';
+import '../../core/api/products_repository.dart' show productsProvider;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/format.dart';
@@ -217,6 +218,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         ref.invalidate(adminProductProvider(initial.id));
       }
       ref.invalidate(adminProductsProvider);
+      ref.invalidate(productsProvider);
       if (!mounted) return;
       context.go('/admin/produk', extra: '${_name.text.trim()} disimpan.');
     } on ApiException catch (error) {

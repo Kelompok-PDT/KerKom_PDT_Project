@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/admin_products_repository.dart';
 import '../../core/api/api_error.dart';
 import '../../core/api/product.dart';
+import '../../core/api/products_repository.dart' show productsProvider;
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/format.dart';
 import 'admin_widgets.dart';
@@ -44,6 +45,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           .read(adminProductsRepositoryProvider)
           .setActive(product.id, isActive: value);
       ref.invalidate(adminProductsProvider);
+      ref.invalidate(productsProvider);
       _announce(
         '${product.name} sekarang ${value ? 'aktif' : 'nonaktif'}.',
       );
@@ -78,6 +80,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     try {
       await ref.read(adminProductsRepositoryProvider).delete(product.id);
       ref.invalidate(adminProductsProvider);
+      ref.invalidate(productsProvider);
       _announce('${product.name} dihapus.');
     } on ApiException catch (error) {
       if (mounted) _announce(error.message, danger: true);

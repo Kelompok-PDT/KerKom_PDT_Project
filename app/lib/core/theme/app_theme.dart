@@ -275,8 +275,10 @@ ThemeData buildAppTheme() {
         side: BorderSide(color: AppColors.lineStrong),
       ),
       insetPadding: const EdgeInsets.all(AppSpacing.xl),
-      titleTextStyle: textTheme.titleLarge,
-      contentTextStyle: textTheme.bodyMedium,
+      titleTextStyle: textTheme.titleLarge?.copyWith(color: AppColors.ink),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: AppColors.ink,
+      ),
       actionsPadding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
         0,
